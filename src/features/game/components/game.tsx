@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Chess, type PieceSymbol, type Square } from "chess.js";
-import { Bot, CircleHelp, Flag, RotateCcw, Snowflake, Sparkles, X } from "lucide-react";
+import { Chess, type Move, type PieceSymbol, type Square } from "chess.js";
+import { Bot, CircleHelp, Flag, Redo2, RotateCcw, Snowflake, Sparkles, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createGame, playBotTurn, playPlayerMove } from "@/features/game/game-controller";
 import { getGameStatus } from "@/features/game/game-status";
@@ -23,11 +23,13 @@ export function Game() {
   const [resigned, setResigned] = useState(false);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const [redoMoves, setRedoMoves] = useState<Move[]>([]);
   const status = getGameStatus(game, resigned);
   const reset = useCallback(() => {
     if (botTimer.current) clearTimeout(botTimer.current);
     setGame(createGame());
     setSelected(null); setLastMove(null); setResigned(false); setPromotion(null);
+    setRedoMoves([]);
   }, []);
 
   useEffect(() => () => { if (botTimer.current) clearTimeout(botTimer.current); }, []);
@@ -41,6 +43,18 @@ export function Game() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [showHowToPlay]);
 
+  const scheduleBotTurn = useCallback((position: Chess) => {
+    if (position.isGameOver() || position.turn() !== "b") return;
+    botTimer.current = setTimeout(() => {
+      const botGame = new Chess(position.fen());
+      const botMove = playBotTurn(botGame);
+      if (botMove) {
+        setGame(botGame);
+        setLastMove([botMove.from, botMove.to]);
+      }
+    }, 650);
+  }, []);
+
   const makeMove = useCallback((from: Square, to: Square, promoteTo = "q") => {
     const result = playPlayerMove(game, from, to, promoteTo);
     if (!result) return false;
@@ -48,18 +62,51 @@ export function Game() {
     const { game: nextGame, move } = result;
     setGame(nextGame);
     setLastMove([move.from, move.to]); setSelected(null); setPromotion(null);
-    if (!nextGame.isGameOver() && nextGame.turn() === "b") {
-        botTimer.current = setTimeout(() => {
-          const botGame = new Chess(nextGame.fen());
-          const botMove = playBotTurn(botGame);
-          if (botMove) {
-            setGame(botGame);
-            setLastMove([botMove.from, botMove.to]);
-          }
-        }, 650);
-    }
+    setRedoMoves([]);
+    scheduleBotTurn(nextGame);
     return true;
-  }, [game]);
+  }, [game, scheduleBotTurn]);
+
+  const undoTurn = () => {
+    const moves = game.history({ verbose: true });
+    if (moves.length === 0) return;
+    if (botTimer.current) clearTimeout(botTimer.current);
+    const plies = game.turn() === "b" ? 1 : Math.min(2, moves.length);
+    const removed = moves.slice(-plies);
+    const previous = new Chess(game.fen());
+    for (let i = 0; i < plies; i += 1) previous.undo();
+    const remaining = previous.history({ verbose: true });
+    const last = remaining.at(-1);
+    setGame(previous);
+    setRedoMoves((future) => [...removed, ...future]);
+    setLastMove(last ? [last.from, last.to] : null);
+    setSelected(null); setPromotion(null); setResigned(false);
+  };
+
+  const redoTurn = () => {
+    if (redoMoves.length === 0) return;
+    if (botTimer.current) clearTimeout(botTimer.current);
+    const future = [...redoMoves];
+    const position = new Chess(game.fen());
+    const applied: Move[] = [];
+    const first = future.shift();
+    if (!first) return;
+    position.move({ from: first.from, to: first.to, promotion: first.promotion });
+    applied.push(first);
+    if (position.turn() === "b" && future[0]?.color === "b") {
+      const botReply = future.shift();
+      if (botReply) {
+        position.move({ from: botReply.from, to: botReply.to, promotion: botReply.promotion });
+        applied.push(botReply);
+      }
+    }
+    const last = applied.at(-1);
+    setGame(position);
+    setRedoMoves(future);
+    setLastMove(last ? [last.from, last.to] : null);
+    setSelected(null); setPromotion(null); setResigned(false);
+    scheduleBotTurn(position);
+  };
 
   const chooseSquare = (square: Square) => {
     if (resigned || game.isGameOver() || game.turn() !== "w") return;
@@ -131,10 +178,10 @@ export function Game() {
 
         <aside className="winter-card rounded-2xl border border-white/10 p-5 shadow-xl shadow-black/10">
           <div className="mb-5 flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.2em] text-emerald-200/60">Single player</p><h1 className="mt-1 text-xl font-semibold">Christmas Chess</h1></div><Bot className="text-emerald-200/70" /></div>
-          <div className="mb-5 flex gap-2"><Button onClick={reset} className="flex-1"><Sparkles size={16} />New game</Button><Button variant="outline" onClick={reset} title="Restart match" aria-label="Restart match"><RotateCcw size={16} /></Button></div>
+          <div className="mb-5 flex gap-2"><Button onClick={reset} className="flex-1"><Sparkles size={16} />New game</Button><Button variant="outline" onClick={undoTurn} disabled={history.length === 0} title="Undo last turn" aria-label="Undo last turn"><Undo2 size={16} /></Button><Button variant="outline" onClick={redoTurn} disabled={redoMoves.length === 0} title="Redo turn" aria-label="Redo turn"><Redo2 size={16} /></Button><Button variant="outline" onClick={reset} title="Restart match" aria-label="Restart match"><RotateCcw size={16} /></Button></div>
           <Button variant="outline" disabled={status.outcome !== "playing"} onClick={() => { if (botTimer.current) clearTimeout(botTimer.current); setResigned(true); setSelected(null); }} className="mb-5 w-full"><Flag size={15} />Resign</Button>
           <div className="border-t border-white/10 pt-4"><h2 className="mb-3 text-sm font-semibold">Move history</h2><div className="max-h-64 min-h-16 overflow-y-auto rounded-xl bg-black/15 p-3">
-            {history.length === 0 ? <p className="text-sm text-white/40">Your first move starts the match.</p> : <><div className="mb-2 grid grid-cols-[28px_1fr_1fr] gap-2 text-[10px] font-semibold uppercase tracking-wider text-white/40"><span>#</span><span>You · White</span><span>Snowman · Black</span></div><ol className="grid grid-cols-[28px_1fr_1fr] gap-x-2 gap-y-1 text-sm">{Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <li key={i} className="contents"><span className="text-white/35">{i + 1}.</span><span className={`px-1.5 py-1 ${history.length === i * 2 + 1 ? "move-history-latest" : "text-white/85"}`}>{history[i * 2]}</span><span className={`px-1.5 py-1 ${history.length === i * 2 + 2 ? "move-history-latest" : "text-white/65"}`}>{history[i * 2 + 1] ?? "—"}</span></li>)}</ol></>}
+            {history.length === 0 ? <p className="text-sm text-white/40">Your first move starts the match.</p> : <><div className="mb-2 grid grid-cols-[32px_92px_1fr] gap-2 text-[10px] font-semibold uppercase tracking-wider text-white/40"><span>#</span><span>Player</span><span>Move</span></div><ol className="space-y-1 text-sm">{history.map((san, index) => <li key={`${index}-${san}`} className={`grid grid-cols-[32px_92px_1fr] gap-2 rounded-md px-1.5 py-1 ${index === history.length - 1 ? "move-history-latest" : "text-white/70"}`}><span className="text-white/35">{Math.floor(index / 2) + 1}{index % 2 === 0 ? "." : "…"}</span><span>{index % 2 === 0 ? "You · White" : "Snowman · Black"}</span><span className="font-semibold">{san}</span></li>)}</ol></>}
           </div></div>
           <div className="mt-5 rounded-xl border border-emerald-200/10 bg-emerald-300/5 p-3 text-xs leading-relaxed text-white/55">Click a piece to see its legal moves, then choose a highlighted square. You can also drag and drop. Castling, en passant, and promotion follow standard chess rules.</div>
         </aside>
