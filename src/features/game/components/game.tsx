@@ -1,0 +1,130 @@
+"use client";
+
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Chess, type PieceSymbol, type Square } from "chess.js";
+import { Bot, CircleHelp, Flag, RotateCcw, Snowflake, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { createGame, playBotTurn } from "@/features/game/game-controller";
+import { getGameStatus } from "@/features/game/game-status";
+
+const files = "abcdefgh";
+const pieceNames: Record<PieceSymbol, string> = { p: "Pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
+const pieceImages: Record<string, string> = {
+  wp: "/assets/pieces/white-pieces/white-pawn.png", wn: "/assets/pieces/white-pieces/white-knight.png", wb: "/assets/pieces/white-pieces/white-bishop.png", wr: "/assets/pieces/white-pieces/white-rook.png", wq: "/assets/pieces/white-pieces/white-queen.png", wk: "/assets/pieces/white-pieces/white-king.png",
+  bp: "/assets/pieces/black-pieces/black-pawn.png", bn: "/assets/pieces/black-pieces/black-knight.png", bb: "/assets/pieces/black-pieces/black-bishop.png", br: "/assets/pieces/black-pieces/black-rook.png", bq: "/assets/pieces/black-pieces/black-queen.png", bk: "/assets/pieces/black-pieces/black-king.png",
+};
+
+export function Game() {
+  const [game, setGame] = useState<Chess>(() => createGame());
+  const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [selected, setSelected] = useState<Square | null>(null);
+  const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
+  const [resigned, setResigned] = useState(false);
+  const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
+  const status = getGameStatus(game, resigned);
+  const touch = useCallback(() => setRevision((value) => value + 1), []);
+
+  const reset = useCallback(() => {
+    if (botTimer.current) clearTimeout(botTimer.current);
+    setGame(createGame());
+    setSelected(null); setLastMove(null); setResigned(false); setPromotion(null); touch();
+  }, [touch]);
+
+  useEffect(() => () => { if (botTimer.current) clearTimeout(botTimer.current); }, []);
+
+  const makeMove = useCallback((from: Square, to: Square, promoteTo = "q") => {
+    try {
+      const move = game.move({ from, to, promotion: promoteTo });
+      setLastMove([move.from, move.to]); setSelected(null); setPromotion(null); touch();
+      if (!game.isGameOver() && game.turn() === "b") {
+        botTimer.current = setTimeout(() => {
+          const botMove = playBotTurn(game);
+          if (botMove) setLastMove([botMove.from, botMove.to]);
+          touch();
+        }, 650);
+      }
+      return true;
+    } catch { return false; }
+  }, [game, touch]);
+
+  const chooseSquare = (square: Square) => {
+    if (resigned || game.isGameOver() || game.turn() !== "w") return;
+    const piece = game.get(square);
+    if (selected) {
+      const moves = game.moves({ square: selected, verbose: true });
+      const candidate = moves.find((move) => move.to === square);
+      if (candidate?.promotion) { setPromotion({ from: selected, to: square }); return; }
+      if (candidate && makeMove(selected, square)) return;
+    }
+    if (piece?.color === "w") setSelected(square);
+    else setSelected(null);
+  };
+
+  const onDrop = (event: React.DragEvent<HTMLButtonElement>, target: Square) => {
+    event.preventDefault();
+    const from = event.dataTransfer.getData("text/square") as Square;
+    if (!from || game.turn() !== "w" || resigned) return;
+    if (game.moves({ square: from, verbose: true }).some((move) => move.to === target)) {
+      const promoting = game.moves({ square: from, verbose: true }).some((move) => move.to === target && move.promotion);
+      if (promoting) setPromotion({ from, to: target }); else makeMove(from, target);
+    }
+  };
+
+  const rows = game.board();
+  const legalTargets = selected ? new Set(game.moves({ square: selected, verbose: true }).map((move) => move.to)) : new Set<Square>();
+  const history = game.history();
+
+  return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#213a2a_0%,_#101713_54%)] px-4 py-5 sm:px-8 sm:py-8">
+    <div className="mx-auto max-w-6xl">
+      <header className="mb-7 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3"><Image src="/assets/branding/chessverse-christmas-edition.png" alt="ChessVerse Christmas Edition" width={370} height={100} priority className="h-12 w-auto object-contain sm:h-16" /><span className="hidden rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs text-emerald-100 sm:inline-flex"><Sparkles size={14} />&nbsp; Winter match</span></div>
+        <Button variant="ghost" aria-label="How to play" title="Click or drag a piece to move"><CircleHelp size={20} /><span className="hidden sm:inline">How to play</span></Button>
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,680px)_320px] lg:justify-center">
+        <section className="min-w-0">
+          <div className="mb-3 flex items-center justify-between rounded-2xl border border-white/10 bg-[#17221b]/90 p-3 sm:p-4">
+            <div className="flex items-center gap-3"><Image src="/assets/avatars/snowman.png" alt="Snowman chess bot" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">Snowman</p><p className="text-xs text-white/50">Beginner bot</p></div></div>
+            <div className="text-right"><p className="text-xs uppercase tracking-[.18em] text-white/40">ChessVerse</p><p className="text-sm font-semibold text-amber-200">{status.message}</p></div>
+          </div>
+          <div className="overflow-hidden rounded-xl border-[5px] border-[#6b472b] bg-[#6b472b] shadow-2xl shadow-black/30">
+            <div className="grid aspect-square grid-cols-8 grid-rows-8">
+              {rows.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
+                const square = `${files[colIndex]}${8 - rowIndex}` as Square;
+                const light = (rowIndex + colIndex) % 2 === 0;
+                const isSelected = selected === square;
+                const isLast = lastMove?.includes(square);
+                const canMove = legalTargets.has(square);
+                return <button key={square} type="button" aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${piece.type}` : ""}`} onClick={() => chooseSquare(square)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, square)} className={`relative grid min-h-0 min-w-0 place-items-center ${light ? "bg-[#e7d9b8]" : "bg-[#66805a]"} ${isLast ? "before:absolute before:inset-0 before:bg-amber-300/35" : ""} ${isSelected ? "ring-4 ring-inset ring-amber-300" : ""}`}>
+                  {colIndex === 0 && <span className={`absolute left-1 top-0.5 z-10 text-[9px] font-bold sm:text-xs ${light ? "text-[#66805a]" : "text-[#e7d9b8]"}`}>{8 - rowIndex}</span>}
+                  {rowIndex === 7 && <span className={`absolute bottom-0 right-1 z-10 text-[9px] font-bold sm:text-xs ${light ? "text-[#66805a]" : "text-[#e7d9b8]"}`}>{files[colIndex]}</span>}
+                  {piece && <Image draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="relative z-[1] h-[82%] w-[82%] select-none object-contain drop-shadow-md" />}
+                  {canMove && <span className={`pointer-events-none absolute z-[2] rounded-full ${piece ? "h-[90%] w-[90%] border-[5px] border-black/20" : "h-[22%] w-[22%] bg-black/25"}`} />}
+                </button>;
+              }))}
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between rounded-2xl border border-white/10 bg-[#17221b]/90 p-3 sm:p-4">
+            <div className="flex items-center gap-3"><Image src="/assets/avatars/santa.png" alt="You" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">You</p><p className="text-xs text-white/50">Playing as White</p></div></div>
+            <span className="flex items-center gap-1.5 text-xs text-white/50"><Snowflake size={14} />{game.isCheck() ? "Check!" : `${Math.ceil(history.length / 2)} moves`}</span>
+          </div>
+        </section>
+
+        <aside className="rounded-2xl border border-white/10 bg-[#17221b]/90 p-5 shadow-xl shadow-black/10">
+          <div className="mb-5 flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.2em] text-emerald-200/60">Single player</p><h1 className="mt-1 text-xl font-semibold">Christmas Chess</h1></div><Bot className="text-emerald-200/70" /></div>
+          <div className="mb-5 flex gap-2"><Button onClick={reset} className="flex-1"><Sparkles size={16} />New game</Button><Button variant="outline" onClick={reset} title="Restart match" aria-label="Restart match"><RotateCcw size={16} /></Button></div>
+          <Button variant="outline" disabled={status.outcome !== "playing"} onClick={() => { if (botTimer.current) clearTimeout(botTimer.current); setResigned(true); setSelected(null); }} className="mb-5 w-full"><Flag size={15} />Resign</Button>
+          <div className="border-t border-white/10 pt-4"><h2 className="mb-3 text-sm font-semibold">Move history</h2><div className="max-h-64 min-h-16 overflow-y-auto rounded-xl bg-black/15 p-3">
+            {history.length === 0 ? <p className="text-sm text-white/40">Your first move starts the match.</p> : <ol className="grid grid-cols-[32px_1fr_1fr] gap-x-2 gap-y-2 text-sm">{Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <li key={i} className="contents"><span className="text-white/35">{i + 1}.</span><span>{history[i * 2]}</span><span className="text-white/70">{history[i * 2 + 1] ?? ""}</span></li>)}</ol>}
+          </div></div>
+          <div className="mt-5 rounded-xl border border-emerald-200/10 bg-emerald-300/5 p-3 text-xs leading-relaxed text-white/55">Click a piece to see its legal moves, then choose a highlighted square. You can also drag and drop. Castling, en passant, and promotion follow standard chess rules.</div>
+        </aside>
+      </div>
+    </div>
+    {promotion && <div className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Choose promotion piece"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1b2a20] p-5"><h2 className="mb-4 text-lg font-semibold">Promote your pawn</h2><div className="grid grid-cols-4 gap-2">{(["q", "r", "b", "n"] as PieceSymbol[]).map((type) => <button key={type} onClick={() => makeMove(promotion.from, promotion.to, type)} className="grid place-items-center rounded-xl bg-white/5 p-2 hover:bg-white/10"><Image src={pieceImages[`w${type}`]} alt={pieceNames[type]} width={64} height={64} className="h-14 w-14 object-contain" /><span className="text-xs">{pieceNames[type]}</span></button>)}</div><Button variant="ghost" onClick={() => setPromotion(null)} className="mt-3 w-full">Cancel</Button></div></div>}
+    {status.outcome !== "playing" && <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1b2a20] p-6 text-center"><Snowflake className="mx-auto mb-3 text-amber-200" size={30} /><h2 className="text-xl font-bold">{status.message}</h2><p className="mt-2 text-sm text-white/50">Ready for another cozy match?</p><Button onClick={reset} className="mt-5 w-full"><Sparkles size={16} />Play again</Button></div></div>}
+    <span className="sr-only">Board revision {revision}</span>
+  </main>;
+}

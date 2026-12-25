@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+$winter-night: #101713;
+$snow-white: #f7f5ed;
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: $winter-night;
+  color: $snow-white;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button {
+  font: inherit;
+}
