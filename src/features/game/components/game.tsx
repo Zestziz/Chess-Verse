@@ -32,9 +32,12 @@ export function Game() {
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [redoMoves, setRedoMoves] = useState<Move[]>([]);
-  const status = getGameStatus(game, resigned);
+  const [botThinking, setBotThinking] = useState(false);
+  const status = getGameStatus(game, resigned, botThinking);
   const reset = useCallback(() => {
     if (botTimer.current) clearTimeout(botTimer.current);
+    botTimer.current = null;
+    setBotThinking(false);
     setGame(createGame());
     setSelected(null); setLastMove(null); setResigned(false); setPromotion(null);
     setRedoMoves([]);
@@ -53,14 +56,19 @@ export function Game() {
 
   const scheduleBotTurn = useCallback((position: Chess) => {
     if (position.isGameOver() || position.turn() !== "b") return;
+    if (botTimer.current) clearTimeout(botTimer.current);
+    setBotThinking(true);
     botTimer.current = setTimeout(() => {
-      // Keep the full move stack. Cloning from FEN drops all earlier moves,
-      // which breaks move history, undo, and redo after the bot replies.
-      const botGame = cloneGameWithHistory(position);
-      const botMove = playBotTurn(botGame);
-      if (botMove) {
-        setGame(botGame);
-        setLastMove([botMove.from, botMove.to]);
+      botTimer.current = null;
+      try {
+        const botGame = cloneGameWithHistory(position);
+        const botMove = playBotTurn(botGame);
+        if (botMove) {
+          setGame(botGame);
+          setLastMove([botMove.from, botMove.to]);
+        }
+      } finally {
+        setBotThinking(false);
       }
     }, 650);
   }, []);
@@ -81,6 +89,8 @@ export function Game() {
     const moves = game.history({ verbose: true });
     if (moves.length === 0) return;
     if (botTimer.current) clearTimeout(botTimer.current);
+    botTimer.current = null;
+    setBotThinking(false);
     const plies = game.turn() === "b" ? 1 : Math.min(2, moves.length);
     const removed = moves.slice(-plies);
     const remainingMoves = moves.slice(0, -plies);
