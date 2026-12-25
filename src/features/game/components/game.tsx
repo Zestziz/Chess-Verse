@@ -15,6 +15,14 @@ const pieceImages: Record<string, string> = {
   bp: "/assets/pieces/black-pieces/black-pawn.png", bn: "/assets/pieces/black-pieces/black-knight.png", bb: "/assets/pieces/black-pieces/black-bishop.png", br: "/assets/pieces/black-pieces/black-rook.png", bq: "/assets/pieces/black-pieces/black-queen.png", bk: "/assets/pieces/black-pieces/black-king.png",
 };
 
+function cloneGameWithHistory(game: Chess) {
+  const copy = createGame();
+  for (const move of game.history({ verbose: true })) {
+    copy.move({ from: move.from, to: move.to, promotion: move.promotion });
+  }
+  return copy;
+}
+
 export function Game() {
   const [game, setGame] = useState<Chess>(() => createGame());
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,7 +54,9 @@ export function Game() {
   const scheduleBotTurn = useCallback((position: Chess) => {
     if (position.isGameOver() || position.turn() !== "b") return;
     botTimer.current = setTimeout(() => {
-      const botGame = new Chess(position.fen());
+      // Keep the full move stack. Cloning from FEN drops all earlier moves,
+      // which breaks move history, undo, and redo after the bot replies.
+      const botGame = cloneGameWithHistory(position);
       const botMove = playBotTurn(botGame);
       if (botMove) {
         setGame(botGame);
@@ -73,8 +83,13 @@ export function Game() {
     if (botTimer.current) clearTimeout(botTimer.current);
     const plies = game.turn() === "b" ? 1 : Math.min(2, moves.length);
     const removed = moves.slice(-plies);
-    const previous = new Chess(game.fen());
-    for (let i = 0; i < plies; i += 1) previous.undo();
+    const remainingMoves = moves.slice(0, -plies);
+    // A FEN stores the board position, but not the move stack required by undo().
+    // Rebuild the previous game by replaying the moves that should remain.
+    const previous = createGame();
+    for (const move of remainingMoves) {
+      previous.move({ from: move.from, to: move.to, promotion: move.promotion });
+    }
     const remaining = previous.history({ verbose: true });
     const last = remaining.at(-1);
     setGame(previous);
@@ -87,7 +102,7 @@ export function Game() {
     if (redoMoves.length === 0) return;
     if (botTimer.current) clearTimeout(botTimer.current);
     const future = [...redoMoves];
-    const position = new Chess(game.fen());
+    const position = cloneGameWithHistory(game);
     const applied: Move[] = [];
     const first = future.shift();
     if (!first) return;
