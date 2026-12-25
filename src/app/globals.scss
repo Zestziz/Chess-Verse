@@ -99,82 +99,67 @@ button {
   position: absolute;
   z-index: 4;
   top: 0;
-  left: 50%;
-  width: min(58%, 370px);
-  transform: translateX(-50%);
-}
-
-.snowbank__button {
-  display: flex;
+  left: 0;
   width: 100%;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 4px 12px;
-  border: 1px solid rgba(230, 246, 255, 0.58);
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(251, 255, 255, 0.97), rgba(205, 229, 239, 0.95));
-  box-shadow: 0 5px 15px rgba(4, 18, 24, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.9);
-  color: #24423d;
-  cursor: pointer;
-  transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
-
-  &:not(:disabled):hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgba(4, 18, 24, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.9);
-  }
-
-  &:disabled {
-    cursor: default;
-  }
+  height: 76px;
+  touch-action: none;
 }
 
-.snowbank__art {
-  position: relative;
-  display: grid;
-  width: 42px;
-  height: 34px;
-  flex: 0 0 42px;
-  place-items: end center;
-}
+.snowbank__drift {
+  position: absolute;
+  top: 23px;
+  left: -2%;
+  width: 104%;
+  height: 28px;
+  border-radius: 50% 48% 18% 15% / 50% 48% 10% 10%;
+  background: linear-gradient(180deg, #fff 0%, #eef8fb 56%, #c9e0e8 100%);
+  box-shadow: 0 5px 10px rgba(21, 44, 46, .2), inset 0 4px 5px rgba(255, 255, 255, .9);
+  transition: height 900ms ease, top 900ms ease;
 
-.snowbank__pile {
-  display: flex;
-  height: 26px;
-  align-items: end;
-  justify-content: center;
-
-  i {
-    width: 10px;
-    height: 10px;
-    margin-left: -2px;
-    border: 1px solid rgba(128, 170, 188, 0.44);
+  &::before {
+    position: absolute;
+    inset: -3px 0 auto;
+    height: 12px;
     border-radius: 50%;
-    background: radial-gradient(circle at 32% 25%, #fff 0 16%, #e5f5fb 52%, #b5d6e3 100%);
-    box-shadow: 0 2px 3px rgba(35, 68, 82, 0.3);
-    animation: snowball-drop 280ms ease-out both;
+    background: rgba(255, 255, 255, .96);
+    content: "";
   }
 }
 
-.snowbank__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  overflow: hidden;
-  color: #294c4a;
-  font-size: clamp(0.62rem, 1.3vw, 0.76rem);
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.snowbank[data-snow-level="1"] .snowbank__drift { height: 30px; }
+.snowbank[data-snow-level="2"] .snowbank__drift { height: 33px; }
+.snowbank[data-snow-level="3"] .snowbank__drift { height: 36px; }
+.snowbank[data-snow-level="4"] .snowbank__drift { height: 39px; }
+.snowbank[data-snow-level="5"] .snowbank__drift { height: 42px; }
+
+.snowbank__snowball {
+  position: absolute;
+  z-index: 2;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid rgba(151, 185, 194, .52);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, #fff 0 17%, #e9f7fa 54%, #b9d8e1 100%);
+  box-shadow: 0 3px 6px rgba(16, 40, 45, .28), inset 0 2px 2px rgba(255, 255, 255, .92);
+  cursor: grab;
+  touch-action: none;
+  animation: snowball-drop 350ms ease-out both;
+
+  &:active { cursor: grabbing; }
 }
 
 .snowman {
   position: relative;
-  display: block;
-  width: 36px;
-  height: 36px;
-  animation: snowman-pop 420ms cubic-bezier(.2, .9, .2, 1.2) both;
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: 15%;
+  width: 42px;
+  height: 52px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px rgba(31, 59, 63, .2));
+  animation: snowman-pop 620ms cubic-bezier(.2, .9, .2, 1.05) both;
 
   i {
     position: absolute;
@@ -185,13 +170,17 @@ button {
     box-shadow: 0 2px 3px rgba(35, 68, 82, 0.28);
   }
 
-  &__base { bottom: 0; left: 4px; width: 27px; height: 21px; }
-  &__middle { bottom: 14px; left: 8px; width: 20px; height: 18px; }
-  &__head { bottom: 27px; left: 12px; width: 13px; height: 13px; }
+  &__base { bottom: 0; left: 5px; width: 33px; height: 25px; }
+  &__middle { bottom: 17px; left: 10px; width: 24px; height: 22px; }
+  &__head { bottom: 35px; left: 15px; width: 15px; height: 15px; }
   &__head b { position: absolute; top: 4px; width: 2px; height: 2px; border-radius: 50%; background: #203c3e; }
   &__head b:first-child { left: 3px; }
   &__head b:nth-child(2) { right: 3px; }
   &__head em { position: absolute; top: 6px; right: -4px; width: 6px; height: 3px; border-radius: 2px; background: #e58a3d; }
+  &__arm { position: absolute; z-index: -1; bottom: 20px; width: 14px; height: 2px; background: #805839; }
+  &__arm--left { left: -5px; transform: rotate(-24deg); }
+  &__arm--right { right: -5px; transform: rotate(24deg); }
+  &--built { left: 15%; transform: scale(1.06); }
 }
 
 .board-square {
