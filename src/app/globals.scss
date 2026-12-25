@@ -2,9 +2,7 @@
 
 $winter-night: #101713;
 $snow-white: #f7f5ed;
-$pine-green: #176044;
 $deep-pine: #0f4938;
-$candy-red: #a72d38;
 
 :root {
   color-scheme: dark;
@@ -92,6 +90,110 @@ button {
   }
 }
 
+.winter-board-wrap {
+  position: relative;
+  padding-top: 25px;
+}
+
+.snowbank {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 50%;
+  width: min(58%, 370px);
+  transform: translateX(-50%);
+}
+
+.snowbank__button {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border: 1px solid rgba(230, 246, 255, 0.58);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(251, 255, 255, 0.97), rgba(205, 229, 239, 0.95));
+  box-shadow: 0 5px 15px rgba(4, 18, 24, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+  color: #24423d;
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+
+  &:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(4, 18, 24, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.snowbank__art {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 34px;
+  flex: 0 0 42px;
+  place-items: end center;
+}
+
+.snowbank__pile {
+  display: flex;
+  height: 26px;
+  align-items: end;
+  justify-content: center;
+
+  i {
+    width: 10px;
+    height: 10px;
+    margin-left: -2px;
+    border: 1px solid rgba(128, 170, 188, 0.44);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 25%, #fff 0 16%, #e5f5fb 52%, #b5d6e3 100%);
+    box-shadow: 0 2px 3px rgba(35, 68, 82, 0.3);
+    animation: snowball-drop 280ms ease-out both;
+  }
+}
+
+.snowbank__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  color: #294c4a;
+  font-size: clamp(0.62rem, 1.3vw, 0.76rem);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.snowman {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  animation: snowman-pop 420ms cubic-bezier(.2, .9, .2, 1.2) both;
+
+  i {
+    position: absolute;
+    display: block;
+    border: 1px solid rgba(132, 175, 191, 0.46);
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 22%, #fff 0 14%, #e7f6fb 50%, #a8d0df 100%);
+    box-shadow: 0 2px 3px rgba(35, 68, 82, 0.28);
+  }
+
+  &__base { bottom: 0; left: 4px; width: 27px; height: 21px; }
+  &__middle { bottom: 14px; left: 8px; width: 20px; height: 18px; }
+  &__head { bottom: 27px; left: 12px; width: 13px; height: 13px; }
+  &__head b { position: absolute; top: 4px; width: 2px; height: 2px; border-radius: 50%; background: #203c3e; }
+  &__head b:first-child { left: 3px; }
+  &__head b:nth-child(2) { right: 3px; }
+  &__head em { position: absolute; top: 6px; right: -4px; width: 6px; height: 3px; border-radius: 2px; background: #e58a3d; }
+}
+
 .board-square {
   position: relative;
   display: grid;
@@ -125,11 +227,12 @@ button {
 }
 
 .board-piece {
-  transition: transform 160ms ease, filter 160ms ease;
+  filter: drop-shadow(0 2px 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 4px 1px rgba(24, 38, 29, 0.48)) drop-shadow(0 8px 4px rgba(8, 20, 15, 0.32));
+  transition: transform 180ms ease, filter 180ms ease;
 
   &:hover {
-    transform: scale(1.055);
-    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.24));
+    transform: translateY(-2px) scale(1.045);
+    filter: drop-shadow(0 2px 1px rgba(255, 255, 255, 0.68)) drop-shadow(0 5px 2px rgba(24, 38, 29, 0.52)) drop-shadow(0 11px 6px rgba(8, 20, 15, 0.38));
   }
 }
 
@@ -152,6 +255,16 @@ button {
 @keyframes snowfall {
   from { background-position: 12px 30px, 70px 85px; }
   to { background-position: 12px 650px, 70px 718px; }
+}
+
+@keyframes snowball-drop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.72); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes snowman-pop {
+  from { opacity: 0; transform: translateY(9px) scale(0.72); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes snowfall-light {

@@ -5,8 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess, type PieceSymbol, type Square } from "chess.js";
 import { Bot, CircleHelp, Flag, RotateCcw, Snowflake, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { createGame, playBotTurn } from "@/features/game/game-controller";
+import { createGame, playBotTurn, playPlayerMove } from "@/features/game/game-controller";
 import { getGameStatus } from "@/features/game/game-status";
+import { Snowbank } from "@/features/game/components/snowbank";
 
 const files = "abcdefgh";
 const pieceNames: Record<PieceSymbol, string> = { p: "Pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
@@ -18,36 +19,38 @@ const pieceImages: Record<string, string> = {
 export function Game() {
   const [game, setGame] = useState<Chess>(() => createGame());
   const botTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<Square | null>(null);
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
   const [resigned, setResigned] = useState(false);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const status = getGameStatus(game, resigned);
-  const touch = useCallback(() => setRevision((value) => value + 1), []);
-
   const reset = useCallback(() => {
     if (botTimer.current) clearTimeout(botTimer.current);
     setGame(createGame());
-    setSelected(null); setLastMove(null); setResigned(false); setPromotion(null); touch();
-  }, [touch]);
+    setSelected(null); setLastMove(null); setResigned(false); setPromotion(null);
+  }, []);
 
   useEffect(() => () => { if (botTimer.current) clearTimeout(botTimer.current); }, []);
 
   const makeMove = useCallback((from: Square, to: Square, promoteTo = "q") => {
-    try {
-      const move = game.move({ from, to, promotion: promoteTo });
-      setLastMove([move.from, move.to]); setSelected(null); setPromotion(null); touch();
-      if (!game.isGameOver() && game.turn() === "b") {
+    const result = playPlayerMove(game, from, to, promoteTo);
+    if (!result) return false;
+
+    const { game: nextGame, move } = result;
+    setGame(nextGame);
+    setLastMove([move.from, move.to]); setSelected(null); setPromotion(null);
+    if (!nextGame.isGameOver() && nextGame.turn() === "b") {
         botTimer.current = setTimeout(() => {
-          const botMove = playBotTurn(game);
-          if (botMove) setLastMove([botMove.from, botMove.to]);
-          touch();
+          const botGame = new Chess(nextGame.fen());
+          const botMove = playBotTurn(botGame);
+          if (botMove) {
+            setGame(botGame);
+            setLastMove([botMove.from, botMove.to]);
+          }
         }, 650);
-      }
-      return true;
-    } catch { return false; }
-  }, [game, touch]);
+    }
+    return true;
+  }, [game]);
 
   const chooseSquare = (square: Square) => {
     if (resigned || game.isGameOver() || game.turn() !== "w") return;
@@ -90,6 +93,8 @@ export function Game() {
             <div className="flex items-center gap-3"><Image src="/assets/avatars/snowman.png" alt="Snowman chess bot" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">Snowman</p><p className="text-xs text-white/50">Beginner bot</p></div></div>
             <div className="text-right"><p className="text-xs uppercase tracking-[.18em] text-white/40">ChessVerse</p><p className="text-sm font-semibold text-amber-200">{status.message}</p></div>
           </div>
+          <div className="winter-board-wrap">
+          <Snowbank />
           <div className="winter-board">
             <div className="winter-board__squares">
               {rows.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
@@ -103,6 +108,7 @@ export function Game() {
                 </button>;
               }))}
             </div>
+          </div>
           </div>
           <div className="winter-card mt-3 flex items-center justify-between rounded-2xl border border-white/10 p-3 sm:p-4">
             <div className="flex items-center gap-3"><Image src="/assets/avatars/santa.png" alt="You" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">You</p><p className="text-xs text-white/50">Playing as White</p></div></div>
@@ -123,6 +129,5 @@ export function Game() {
     </div>
     {promotion && <div className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Choose promotion piece"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1b2a20] p-5"><h2 className="mb-4 text-lg font-semibold">Promote your pawn</h2><div className="grid grid-cols-4 gap-2">{(["q", "r", "b", "n"] as PieceSymbol[]).map((type) => <button key={type} onClick={() => makeMove(promotion.from, promotion.to, type)} className="grid place-items-center rounded-xl bg-white/5 p-2 hover:bg-white/10"><Image src={pieceImages[`w${type}`]} alt={pieceNames[type]} width={64} height={64} className="h-14 w-14 object-contain" /><span className="text-xs">{pieceNames[type]}</span></button>)}</div><Button variant="ghost" onClick={() => setPromotion(null)} className="mt-3 w-full">Cancel</Button></div></div>}
     {status.outcome !== "playing" && <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1b2a20] p-6 text-center"><Snowflake className="mx-auto mb-3 text-amber-200" size={30} /><h2 className="text-xl font-bold">{status.message}</h2><p className="mt-2 text-sm text-white/50">Ready for another cozy match?</p><Button onClick={reset} className="mt-5 w-full"><Sparkles size={16} />Play again</Button></div></div>}
-    <span className="sr-only">Board revision {revision}</span>
   </main>;
 }
