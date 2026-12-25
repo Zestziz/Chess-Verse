@@ -163,7 +163,7 @@ export function Game() {
                 const canMove = legalTargets.has(square);
                 const isCheckedKing = checkedKing === square;
                 return <button key={square} type="button" aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${piece.type}` : ""}${isCheckedKing ? ", in check" : ""}`} onClick={() => chooseSquare(square)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, square)} className={`board-square ${isLast ? "board-square--last" : ""} ${isSelected ? "board-square--selected" : ""} ${isCheckedKing ? "board-square--in-check" : ""}`}>
-                  {piece && <Image draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="board-piece relative z-[1] h-[92%] w-[92%] select-none object-contain drop-shadow-md" />}
+                  {piece && <Image key={`${square}-${piece.color}${piece.type}`} draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="board-piece relative z-[1] h-[92%] w-[92%] select-none object-contain drop-shadow-md" />}
                   {canMove && <span className={`board-move-target ${piece ? "board-move-target--capture" : ""}`} />}
                 </button>;
               }))}
