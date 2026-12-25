@@ -87,6 +87,9 @@ export function Game() {
   const rows = game.board();
   const legalTargets = selected ? new Set(game.moves({ square: selected, verbose: true }).map((move) => move.to)) : new Set<Square>();
   const history = game.history();
+  const checkedKing = game.isCheck()
+    ? rows.flatMap((row, rowIndex) => row.map((piece, colIndex) => piece?.type === "k" && piece.color === game.turn() ? `${files[colIndex]}${8 - rowIndex}` as Square : null)).find((square) => square !== null) ?? null
+    : null;
 
   return <main className="winter-scene min-h-screen px-4 py-5 sm:px-8 sm:py-8">
     <div className="winter-snow" aria-hidden="true" />
@@ -100,9 +103,10 @@ export function Game() {
         <section className="min-w-0">
           <div className="winter-card mb-3 flex items-center justify-between rounded-2xl border border-white/10 p-3 sm:p-4">
             <div className="flex items-center gap-3"><Image src="/assets/avatars/snowman.png" alt="Snowman chess bot" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">Snowman</p><p className="text-xs text-white/50">Beginner bot</p></div></div>
-            <div className="text-right"><p className="text-xs uppercase tracking-[.18em] text-white/40">ChessVerse</p><p className="text-sm font-semibold text-amber-200">{status.message}</p></div>
+            <div className="text-right"><p className="text-xs uppercase tracking-[.18em] text-white/40">ChessVerse</p><p className="text-sm font-semibold text-amber-200">{status.message}</p>{history.length > 0 && <p className="mt-1 text-xs text-white/55">Last move · {history.length % 2 === 0 ? "Snowman" : "You"}: {history[history.length - 1]}</p>}</div>
           </div>
           <div className="winter-board-wrap">
+          {game.isCheckmate() ? <div className="board-alert board-alert--mate" role="status">CHECKMATE</div> : game.isCheck() && <div className="board-alert" role="status">CHECK · {game.turn() === "w" ? "Your king" : "Snowman king"}</div>}
           <div className="winter-board">
             <div className="winter-board__squares">
               {rows.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
@@ -110,8 +114,9 @@ export function Game() {
                 const isSelected = selected === square;
                 const isLast = lastMove?.includes(square);
                 const canMove = legalTargets.has(square);
-                return <button key={square} type="button" aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${piece.type}` : ""}`} onClick={() => chooseSquare(square)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, square)} className={`board-square ${isLast ? "board-square--last" : ""} ${isSelected ? "board-square--selected" : ""}`}>
-                  {piece && <Image draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="board-piece relative z-[1] h-[82%] w-[82%] select-none object-contain drop-shadow-md" />}
+                const isCheckedKing = checkedKing === square;
+                return <button key={square} type="button" aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${piece.type}` : ""}${isCheckedKing ? ", in check" : ""}`} onClick={() => chooseSquare(square)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, square)} className={`board-square ${isLast ? "board-square--last" : ""} ${isSelected ? "board-square--selected" : ""} ${isCheckedKing ? "board-square--in-check" : ""}`}>
+                  {piece && <Image draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="board-piece relative z-[1] h-[92%] w-[92%] select-none object-contain drop-shadow-md" />}
                   {canMove && <span className={`board-move-target ${piece ? "board-move-target--capture" : ""}`} />}
                 </button>;
               }))}
@@ -129,7 +134,7 @@ export function Game() {
           <div className="mb-5 flex gap-2"><Button onClick={reset} className="flex-1"><Sparkles size={16} />New game</Button><Button variant="outline" onClick={reset} title="Restart match" aria-label="Restart match"><RotateCcw size={16} /></Button></div>
           <Button variant="outline" disabled={status.outcome !== "playing"} onClick={() => { if (botTimer.current) clearTimeout(botTimer.current); setResigned(true); setSelected(null); }} className="mb-5 w-full"><Flag size={15} />Resign</Button>
           <div className="border-t border-white/10 pt-4"><h2 className="mb-3 text-sm font-semibold">Move history</h2><div className="max-h-64 min-h-16 overflow-y-auto rounded-xl bg-black/15 p-3">
-            {history.length === 0 ? <p className="text-sm text-white/40">Your first move starts the match.</p> : <ol className="grid grid-cols-[32px_1fr_1fr] gap-x-2 gap-y-2 text-sm">{Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <li key={i} className="contents"><span className="text-white/35">{i + 1}.</span><span>{history[i * 2]}</span><span className="text-white/70">{history[i * 2 + 1] ?? ""}</span></li>)}</ol>}
+            {history.length === 0 ? <p className="text-sm text-white/40">Your first move starts the match.</p> : <><div className="mb-2 grid grid-cols-[28px_1fr_1fr] gap-2 text-[10px] font-semibold uppercase tracking-wider text-white/40"><span>#</span><span>You · White</span><span>Snowman · Black</span></div><ol className="grid grid-cols-[28px_1fr_1fr] gap-x-2 gap-y-1 text-sm">{Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => <li key={i} className="contents"><span className="text-white/35">{i + 1}.</span><span className={`px-1.5 py-1 ${history.length === i * 2 + 1 ? "move-history-latest" : "text-white/85"}`}>{history[i * 2]}</span><span className={`px-1.5 py-1 ${history.length === i * 2 + 2 ? "move-history-latest" : "text-white/65"}`}>{history[i * 2 + 1] ?? "—"}</span></li>)}</ol></>}
           </div></div>
           <div className="mt-5 rounded-xl border border-emerald-200/10 bg-emerald-300/5 p-3 text-xs leading-relaxed text-white/55">Click a piece to see its legal moves, then choose a highlighted square. You can also drag and drop. Castling, en passant, and promotion follow standard chess rules.</div>
         </aside>
