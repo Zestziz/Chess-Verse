@@ -76,8 +76,9 @@ export function Game() {
   const legalTargets = selected ? new Set(game.moves({ square: selected, verbose: true }).map((move) => move.to)) : new Set<Square>();
   const history = game.history();
 
-  return <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#213a2a_0%,_#101713_54%)] px-4 py-5 sm:px-8 sm:py-8">
-    <div className="mx-auto max-w-6xl">
+  return <main className="winter-scene min-h-screen px-4 py-5 sm:px-8 sm:py-8">
+    <div className="winter-snow" aria-hidden="true" />
+    <div className="winter-content mx-auto max-w-6xl">
       <header className="mb-7 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3"><Image src="/assets/branding/chessverse-christmas-edition.png" alt="ChessVerse Christmas Edition" width={370} height={100} priority className="h-12 w-auto object-contain sm:h-16" /><span className="hidden rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs text-emerald-100 sm:inline-flex"><Sparkles size={14} />&nbsp; Winter match</span></div>
         <Button variant="ghost" aria-label="How to play" title="Click or drag a piece to move"><CircleHelp size={20} /><span className="hidden sm:inline">How to play</span></Button>
@@ -85,34 +86,31 @@ export function Game() {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,680px)_320px] lg:justify-center">
         <section className="min-w-0">
-          <div className="mb-3 flex items-center justify-between rounded-2xl border border-white/10 bg-[#17221b]/90 p-3 sm:p-4">
+          <div className="winter-card mb-3 flex items-center justify-between rounded-2xl border border-white/10 p-3 sm:p-4">
             <div className="flex items-center gap-3"><Image src="/assets/avatars/snowman.png" alt="Snowman chess bot" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">Snowman</p><p className="text-xs text-white/50">Beginner bot</p></div></div>
             <div className="text-right"><p className="text-xs uppercase tracking-[.18em] text-white/40">ChessVerse</p><p className="text-sm font-semibold text-amber-200">{status.message}</p></div>
           </div>
-          <div className="overflow-hidden rounded-xl border-[5px] border-[#6b472b] bg-[#6b472b] shadow-2xl shadow-black/30">
-            <div className="grid aspect-square grid-cols-8 grid-rows-8">
+          <div className="winter-board">
+            <div className="winter-board__squares">
               {rows.flatMap((row, rowIndex) => row.map((piece, colIndex) => {
                 const square = `${files[colIndex]}${8 - rowIndex}` as Square;
-                const light = (rowIndex + colIndex) % 2 === 0;
                 const isSelected = selected === square;
                 const isLast = lastMove?.includes(square);
                 const canMove = legalTargets.has(square);
-                return <button key={square} type="button" aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${piece.type}` : ""}`} onClick={() => chooseSquare(square)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, square)} className={`relative grid min-h-0 min-w-0 place-items-center ${light ? "bg-[#e7d9b8]" : "bg-[#66805a]"} ${isLast ? "before:absolute before:inset-0 before:bg-amber-300/35" : ""} ${isSelected ? "ring-4 ring-inset ring-amber-300" : ""}`}>
-                  {colIndex === 0 && <span className={`absolute left-1 top-0.5 z-10 text-[9px] font-bold sm:text-xs ${light ? "text-[#66805a]" : "text-[#e7d9b8]"}`}>{8 - rowIndex}</span>}
-                  {rowIndex === 7 && <span className={`absolute bottom-0 right-1 z-10 text-[9px] font-bold sm:text-xs ${light ? "text-[#66805a]" : "text-[#e7d9b8]"}`}>{files[colIndex]}</span>}
-                  {piece && <Image draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="relative z-[1] h-[82%] w-[82%] select-none object-contain drop-shadow-md" />}
-                  {canMove && <span className={`pointer-events-none absolute z-[2] rounded-full ${piece ? "h-[90%] w-[90%] border-[5px] border-black/20" : "h-[22%] w-[22%] bg-black/25"}`} />}
+                return <button key={square} type="button" aria-label={`${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${piece.type}` : ""}`} onClick={() => chooseSquare(square)} onDragOver={(event) => event.preventDefault()} onDrop={(event) => onDrop(event, square)} className={`board-square ${isLast ? "board-square--last" : ""} ${isSelected ? "board-square--selected" : ""}`}>
+                  {piece && <Image draggable={piece.color === "w" && !game.isGameOver() && !resigned} onDragStart={(event) => { event.dataTransfer.setData("text/square", square); setSelected(square); }} src={pieceImages[`${piece.color}${piece.type}`]} alt={`${piece.color === "w" ? "White" : "Black"} ${piece.type}`} width={96} height={96} className="board-piece relative z-[1] h-[82%] w-[82%] select-none object-contain drop-shadow-md" />}
+                  {canMove && <span className={`board-move-target ${piece ? "board-move-target--capture" : ""}`} />}
                 </button>;
               }))}
             </div>
           </div>
-          <div className="mt-3 flex items-center justify-between rounded-2xl border border-white/10 bg-[#17221b]/90 p-3 sm:p-4">
+          <div className="winter-card mt-3 flex items-center justify-between rounded-2xl border border-white/10 p-3 sm:p-4">
             <div className="flex items-center gap-3"><Image src="/assets/avatars/santa.png" alt="You" width={48} height={48} className="h-11 w-11 rounded-full border border-white/10 object-cover" /><div><p className="font-semibold">You</p><p className="text-xs text-white/50">Playing as White</p></div></div>
             <span className="flex items-center gap-1.5 text-xs text-white/50"><Snowflake size={14} />{game.isCheck() ? "Check!" : `${Math.ceil(history.length / 2)} moves`}</span>
           </div>
         </section>
 
-        <aside className="rounded-2xl border border-white/10 bg-[#17221b]/90 p-5 shadow-xl shadow-black/10">
+        <aside className="winter-card rounded-2xl border border-white/10 p-5 shadow-xl shadow-black/10">
           <div className="mb-5 flex items-center justify-between"><div><p className="text-xs uppercase tracking-[.2em] text-emerald-200/60">Single player</p><h1 className="mt-1 text-xl font-semibold">Christmas Chess</h1></div><Bot className="text-emerald-200/70" /></div>
           <div className="mb-5 flex gap-2"><Button onClick={reset} className="flex-1"><Sparkles size={16} />New game</Button><Button variant="outline" onClick={reset} title="Restart match" aria-label="Restart match"><RotateCcw size={16} /></Button></div>
           <Button variant="outline" disabled={status.outcome !== "playing"} onClick={() => { if (botTimer.current) clearTimeout(botTimer.current); setResigned(true); setSelected(null); }} className="mb-5 w-full"><Flag size={15} />Resign</Button>
