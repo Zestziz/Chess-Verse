@@ -7,7 +7,6 @@ import { Bot, CircleHelp, Flag, RotateCcw, Snowflake, Sparkles } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { createGame, playBotTurn, playPlayerMove } from "@/features/game/game-controller";
 import { getGameStatus } from "@/features/game/game-status";
-import { Snowbank } from "@/features/game/components/snowbank";
 
 const files = "abcdefgh";
 const pieceNames: Record<PieceSymbol, string> = { p: "Pawn", n: "Knight", b: "Bishop", r: "Rook", q: "Queen", k: "King" };
@@ -94,7 +93,6 @@ export function Game() {
             <div className="text-right"><p className="text-xs uppercase tracking-[.18em] text-white/40">ChessVerse</p><p className="text-sm font-semibold text-amber-200">{status.message}</p></div>
           </div>
           <div className="winter-board-wrap">
-          <Snowbank />
           <div className="winter-board">
             <div className="winter-board__squares">
               {rows.flatMap((row, rowIndex) => row.map((piece, colIndex) => {

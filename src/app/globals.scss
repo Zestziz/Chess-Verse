@@ -101,42 +101,58 @@ button {
   top: 0;
   left: 0;
   width: 100%;
-  height: 76px;
+  height: 106px;
   touch-action: none;
 }
 
 .snowbank__drift {
   position: absolute;
-  top: 23px;
-  left: -2%;
-  width: 104%;
-  height: 28px;
-  border-radius: 50% 48% 18% 15% / 50% 48% 10% 10%;
-  background: linear-gradient(180deg, #fff 0%, #eef8fb 56%, #c9e0e8 100%);
-  box-shadow: 0 5px 10px rgba(21, 44, 46, .2), inset 0 4px 5px rgba(255, 255, 255, .9);
-  transition: height 900ms ease, top 900ms ease;
+  top: 31px;
+  left: -1%;
+  width: 102%;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 49% 51% 16% 18% / 48% 53% 12% 10%;
+  background:
+    radial-gradient(ellipse at 17% 0%, rgba(255,255,255,.95) 0 17%, transparent 18%),
+    radial-gradient(ellipse at 43% 0%, rgba(255,255,255,.94) 0 20%, transparent 21%),
+    radial-gradient(ellipse at 72% 0%, rgba(255,255,255,.96) 0 18%, transparent 19%),
+    linear-gradient(180deg, #fff 0%, #f1f9fb 54%, #c9e0e8 100%);
+  box-shadow: 0 5px 10px rgba(21, 44, 46, .2), inset 0 5px 5px rgba(255, 255, 255, .95);
+  cursor: pointer;
+  transition: height 900ms ease, filter 160ms ease, transform 240ms ease;
+
+  &:hover { filter: brightness(1.04); }
+  &:active { transform: scaleY(.9); }
 
   &::before {
     position: absolute;
-    inset: -3px 0 auto;
-    height: 12px;
+    inset: -4px 0 auto;
+    height: 16px;
     border-radius: 50%;
     background: rgba(255, 255, 255, .96);
     content: "";
   }
 }
 
-.snowbank[data-snow-level="1"] .snowbank__drift { height: 30px; }
-.snowbank[data-snow-level="2"] .snowbank__drift { height: 33px; }
-.snowbank[data-snow-level="3"] .snowbank__drift { height: 36px; }
-.snowbank[data-snow-level="4"] .snowbank__drift { height: 39px; }
-.snowbank[data-snow-level="5"] .snowbank__drift { height: 42px; }
+.snowbank[data-snow-level="0"] .snowbank__drift { height: 14px; opacity: .62; }
+.snowbank[data-snow-level="1"] .snowbank__drift { height: 22px; }
+.snowbank[data-snow-level="2"] .snowbank__drift { height: 28px; }
+.snowbank[data-snow-level="3"] .snowbank__drift { height: 34px; }
+.snowbank[data-snow-level="4"] .snowbank__drift { height: 40px; }
+.snowbank[data-snow-level="5"] .snowbank__drift { height: 46px; }
+.snowbank[data-snow-level="6"] .snowbank__drift { height: 51px; }
+.snowbank[data-snow-level="7"] .snowbank__drift { height: 56px; }
+.snowbank[data-snow-level="8"] .snowbank__drift { height: 60px; }
 
 .snowbank__snowball {
   position: absolute;
   z-index: 2;
   width: 27px;
   height: 27px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 1px solid rgba(151, 185, 194, .52);
   border-radius: 50%;
@@ -149,38 +165,66 @@ button {
   &:active { cursor: grabbing; }
 }
 
-.snowman {
-  position: relative;
+.snowbank__crumbs {
   position: absolute;
-  z-index: 2;
-  top: -3px;
-  left: 15%;
-  width: 42px;
-  height: 52px;
+  z-index: 3;
+  top: 45px;
+  left: 48%;
   pointer-events: none;
-  filter: drop-shadow(0 3px 2px rgba(31, 59, 63, .2));
-  animation: snowman-pop 620ms cubic-bezier(.2, .9, .2, 1.05) both;
 
   i {
     position: absolute;
-    display: block;
-    border: 1px solid rgba(132, 175, 191, 0.46);
+    width: 8px;
+    height: 7px;
     border-radius: 50%;
-    background: radial-gradient(circle at 32% 22%, #fff 0 14%, #e7f6fb 50%, #a8d0df 100%);
-    box-shadow: 0 2px 3px rgba(35, 68, 82, 0.28);
+    background: #f5fcff;
+    animation: snow-crumble 520ms ease-out both;
   }
 
-  &__base { bottom: 0; left: 5px; width: 33px; height: 25px; }
-  &__middle { bottom: 17px; left: 10px; width: 24px; height: 22px; }
-  &__head { bottom: 35px; left: 15px; width: 15px; height: 15px; }
-  &__head b { position: absolute; top: 4px; width: 2px; height: 2px; border-radius: 50%; background: #203c3e; }
-  &__head b:first-child { left: 3px; }
-  &__head b:nth-child(2) { right: 3px; }
-  &__head em { position: absolute; top: 6px; right: -4px; width: 6px; height: 3px; border-radius: 2px; background: #e58a3d; }
-  &__arm { position: absolute; z-index: -1; bottom: 20px; width: 14px; height: 2px; background: #805839; }
-  &__arm--left { left: -5px; transform: rotate(-24deg); }
-  &__arm--right { right: -5px; transform: rotate(24deg); }
-  &--built { left: 15%; transform: scale(1.06); }
+  i:nth-child(2) { --x: 16px; --y: -12px; }
+  i:nth-child(3) { --x: -14px; --y: -9px; }
+  i:nth-child(4) { --x: 24px; --y: 8px; }
+  i:nth-child(5) { --x: -22px; --y: 11px; }
+}
+
+.snowstack__ball {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  border: 1px solid rgba(132, 175, 191, .46);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 22%, #fff 0 14%, #e7f6fb 50%, #a8d0df 100%);
+  box-shadow: 0 2px 4px rgba(35, 68, 82, .28), inset 0 2px 2px rgba(255, 255, 255, .75);
+  pointer-events: none;
+  animation: snowman-pop 450ms cubic-bezier(.2, .9, .2, 1.05) both;
+}
+
+.snowstack__arm {
+  position: absolute;
+  z-index: 2;
+  bottom: 55px;
+  width: 18px;
+  height: 2px;
+  background: #805839;
+  pointer-events: none;
+}
+
+.snowstack__arm--left { left: calc(17% - 6px); transform: rotate(-28deg); }
+.snowstack__arm--right { left: calc(17% + 31px); transform: rotate(28deg); }
+
+.snowstack__face {
+  position: absolute;
+  z-index: 4;
+  bottom: 60px;
+  left: calc(17% + 7px);
+  width: 23px;
+  height: 23px;
+  pointer-events: none;
+
+  i { position: absolute; top: 7px; width: 3px; height: 3px; border-radius: 50%; background: #29433d; }
+  i:first-child { left: 5px; }
+  i:nth-child(2) { right: 5px; }
+  b { position: absolute; top: 11px; right: -3px; width: 9px; height: 4px; border-radius: 4px; background: #e58a3d; }
 }
 
 .board-square {
@@ -254,6 +298,11 @@ button {
 @keyframes snowman-pop {
   from { opacity: 0; transform: translateY(9px) scale(0.72); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes snow-crumble {
+  from { opacity: .9; transform: translate(0, 0) scale(1); }
+  to { opacity: 0; transform: translate(var(--x, 0), var(--y, -18px)) scale(.5); }
 }
 
 @keyframes snowfall-light {

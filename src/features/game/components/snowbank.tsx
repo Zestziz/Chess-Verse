@@ -2,34 +2,40 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Snowball = { id: number; x: number; y: number; settled: boolean };
+type Snowball = { id: number; x: number; y: number; size: number; rotation: number; settled: boolean };
 
-/** A quiet, draggable winter scene that gathers snow along the board's top edge. */
+/** Snow slowly gathers on the board and can be crumbled or rolled into a snowman. */
 export function Snowbank() {
-  const [snowLevel, setSnowLevel] = useState(0);
-  const [snowballs, setSnowballs] = useState<Snowball[]>([{ id: 0, x: 77, y: 18, settled: false }]);
-  const [snowmanBuilt, setSnowmanBuilt] = useState(false);
+  const [snowLevel, setSnowLevel] = useState(1);
+  const [snowballs, setSnowballs] = useState<Snowball[]>([{ id: 0, x: 78, y: 10, size: 18, rotation: 0, settled: false }]);
+  const [crumble, setCrumble] = useState(0);
   const surface = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
-  const drag = useRef<{ id: number; pointerId: number; dx: number; dy: number } | null>(null);
-  const settledCount = snowballs.filter((ball) => ball.settled).length;
+  const drag = useRef<{ id: number; pointerId: number; dx: number; dy: number; lastX: number; rolled: number } | null>(null);
+  const settled = snowballs.filter((ball) => ball.settled);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setSnowLevel((level) => Math.min(5, level + 1));
+      setSnowLevel((level) => Math.min(8, level + 1));
       setSnowballs((balls) => {
-        if (balls.filter((ball) => !ball.settled).length >= 2) return balls;
+        if (balls.some((ball) => !ball.settled)) return balls;
         const id = nextId.current++;
-        return [...balls, { id, x: 65 + Math.random() * 25, y: 12, settled: false }];
+        return [...balls, { id, x: 78, y: 10, size: 18, rotation: 0, settled: false }];
       });
-    }, 2600);
+    }, 3200);
     return () => window.clearInterval(timer);
   }, []);
+
+  const breakSnow = () => {
+    setSnowLevel((level) => Math.max(0, level - 2));
+    setCrumble((key) => key + 1);
+  };
 
   const startDrag = (event: React.PointerEvent<HTMLButtonElement>, ball: Snowball) => {
     if (ball.settled || !surface.current) return;
     const rect = surface.current.getBoundingClientRect();
-    drag.current = { id: ball.id, pointerId: event.pointerId, dx: event.clientX - rect.left - (rect.width * ball.x) / 100, dy: event.clientY - rect.top - ball.y };
+    const x = event.clientX - rect.left;
+    drag.current = { id: ball.id, pointerId: event.pointerId, dx: x - (rect.width * ball.x) / 100, dy: event.clientY - rect.top - ball.y, lastX: x, rolled: 0 };
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
   };
@@ -38,9 +44,13 @@ export function Snowbank() {
     const active = drag.current;
     const rect = surface.current?.getBoundingClientRect();
     if (!active || active.pointerId !== event.pointerId || !rect) return;
-    const x = Math.max(4, Math.min(96, ((event.clientX - rect.left - active.dx) / rect.width) * 100));
-    const y = Math.max(-8, Math.min(42, event.clientY - rect.top - active.dy));
-    setSnowballs((balls) => balls.map((ball) => ball.id === active.id ? { ...ball, x, y } : ball));
+    const x = event.clientX - rect.left;
+    active.rolled += Math.abs(x - active.lastX);
+    active.lastX = x;
+    const left = Math.max(4, Math.min(96, ((x - active.dx) / rect.width) * 100));
+    const top = Math.max(-8, Math.min(52, event.clientY - rect.top - active.dy));
+    const size = Math.min(48, 18 + active.rolled * 0.13);
+    setSnowballs((balls) => balls.map((ball) => ball.id === active.id ? { ...ball, x: left, y: top, size, rotation: active.rolled * 2 } : ball));
   };
 
   const endDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -49,21 +59,23 @@ export function Snowbank() {
     if (!active || active.pointerId !== event.pointerId || !rect) return;
     drag.current = null;
     const localY = event.clientY - rect.top;
-    if (localY <= 72) {
-      if (settledCount >= 2) setSnowmanBuilt(true);
-      setSnowballs((balls) => balls.map((ball) => ball.id === active.id ? { ...ball, y: 37, settled: true } : ball));
-    } else {
-      setSnowballs((balls) => balls.map((ball) => ball.id === active.id ? { ...ball, y: 12 } : ball));
-    }
+    const isOnSnow = localY <= 92 && active.rolled > 12;
+    setSnowballs((balls) => balls.map((ball) => {
+      if (ball.id !== active.id) return ball;
+      if (!isOnSnow) return { ...ball, x: 78, y: 10, size: 18, rotation: 0 };
+      const order = settled.length;
+      const sizes = [46, 33, 23];
+      return { ...ball, x: 17, y: 48 - order * 15, size: sizes[Math.min(order, 2)], rotation: active.rolled * 2, settled: true };
+    }));
   };
 
-  return <div ref={surface} className="snowbank" data-snow-level={snowLevel} aria-label="Snow gathers along the chessboard. Drag a snowball onto the snowbank to build a snowman.">
-    <div className="snowbank__drift" aria-hidden="true" />
-    {settledCount > 0 && <div className={`snowman ${snowmanBuilt ? "snowman--built" : ""}`} aria-label={snowmanBuilt ? "Snowman built" : "Snowman taking shape"} role="img">
-      <i className="snowman__base" />
-      {settledCount >= 2 && <><i className="snowman__middle" /><i className="snowman__arm snowman__arm--left" /><i className="snowman__arm snowman__arm--right" /></>}
-      {settledCount >= 3 && <i className="snowman__head"><b /><b /><em /></i>}
-    </div>}
-    {snowballs.filter((ball) => !ball.settled).map((ball) => <button key={ball.id} type="button" className="snowbank__snowball" aria-label="Drag snowball to the snowbank" style={{ left: `${ball.x}%`, top: `${ball.y}px` }} onPointerDown={(event) => startDrag(event, ball)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} />)}
+  return <div ref={surface} className="snowbank" data-snow-level={snowLevel} aria-label="Snow gradually gathers on the board. Click the snow to break it, or drag a snowball to roll and stack it into a snowman.">
+    <button type="button" className="snowbank__drift" aria-label="Break some accumulated snow" onClick={breakSnow} />
+    {crumble > 0 && <span key={crumble} className="snowbank__crumbs" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+    {settled.map((ball, index) => <span key={ball.id} className="snowstack__ball" style={{ left: "17%", bottom: `${[0, 38, 66][index] ?? 66}px`, width: `${ball.size}px`, height: `${ball.size}px` }} aria-hidden="true" />)}
+    {settled.length >= 2 && <span className="snowstack__arm snowstack__arm--left" aria-hidden="true" />}
+    {settled.length >= 2 && <span className="snowstack__arm snowstack__arm--right" aria-hidden="true" />}
+    {settled.length >= 3 && <span className="snowstack__face" aria-label="Snowman completed" role="img"><i /><i /><b /></span>}
+    {snowballs.filter((ball) => !ball.settled).map((ball) => <button key={ball.id} type="button" className="snowbank__snowball" aria-label="Drag to roll a snowball, then stack it" style={{ left: `${ball.x}%`, top: `${ball.y}px`, width: `${ball.size}px`, height: `${ball.size}px`, transform: `rotate(${ball.rotation}deg)` }} onPointerDown={(event) => startDrag(event, ball)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} />)}
   </div>;
 }
