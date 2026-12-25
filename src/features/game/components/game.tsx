@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess, type PieceSymbol, type Square } from "chess.js";
-import { Bot, CircleHelp, Flag, RotateCcw, Snowflake, Sparkles } from "lucide-react";
+import { Bot, CircleHelp, Flag, RotateCcw, Snowflake, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createGame, playBotTurn, playPlayerMove } from "@/features/game/game-controller";
 import { getGameStatus } from "@/features/game/game-status";
@@ -22,6 +22,7 @@ export function Game() {
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
   const [resigned, setResigned] = useState(false);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const status = getGameStatus(game, resigned);
   const reset = useCallback(() => {
     if (botTimer.current) clearTimeout(botTimer.current);
@@ -30,6 +31,15 @@ export function Game() {
   }, []);
 
   useEffect(() => () => { if (botTimer.current) clearTimeout(botTimer.current); }, []);
+
+  useEffect(() => {
+    if (!showHowToPlay) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowHowToPlay(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [showHowToPlay]);
 
   const makeMove = useCallback((from: Square, to: Square, promoteTo = "q") => {
     const result = playPlayerMove(game, from, to, promoteTo);
@@ -83,7 +93,7 @@ export function Game() {
     <div className="winter-content mx-auto max-w-6xl">
       <header className="mb-7 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3"><Image src="/assets/branding/chessverse-christmas-edition.png" alt="ChessVerse Christmas Edition" width={370} height={100} priority className="h-12 w-auto object-contain sm:h-16" /><span className="hidden rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-xs text-emerald-100 sm:inline-flex"><Sparkles size={14} />&nbsp; Winter match</span></div>
-        <Button variant="ghost" aria-label="How to play" title="Click or drag a piece to move"><CircleHelp size={20} /><span className="hidden sm:inline">How to play</span></Button>
+        <Button variant="ghost" aria-label="How to play" title="Click to open the chess guide" onClick={() => setShowHowToPlay(true)}><CircleHelp size={20} /><span className="hidden sm:inline">How to play</span></Button>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,680px)_320px] lg:justify-center">
@@ -125,6 +135,7 @@ export function Game() {
         </aside>
       </div>
     </div>
+    {showHowToPlay && <div className="fixed inset-0 z-40 grid place-items-center bg-black/65 p-4" role="presentation" onClick={() => setShowHowToPlay(false)}><section className="winter-card w-full max-w-md rounded-2xl border border-white/10 p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="how-to-play-title" onClick={(event) => event.stopPropagation()}><div className="mb-4 flex items-center justify-between"><h2 id="how-to-play-title" className="text-lg font-semibold">How to play</h2><Button variant="ghost" aria-label="Close guide" onClick={() => setShowHowToPlay(false)}><X size={18} /></Button></div><ol className="space-y-3 text-sm leading-relaxed text-white/75"><li><strong className="text-white">1. Choose a piece.</strong> Click one of your white pieces. The highlighted dots show its legal destinations.</li><li><strong className="text-white">2. Make your move.</strong> Click a highlighted square, or drag the piece there. A ring marks a square where you can capture an opponent piece.</li><li><strong className="text-white">3. Finish the game.</strong> The Snowman bot moves after you. Checkmate wins the game.</li><li><strong className="text-white">Special moves.</strong> Castling and en passant follow chess rules. When a pawn reaches the far side, choose its promotion piece.</li></ol><Button className="mt-5 w-full" onClick={() => setShowHowToPlay(false)}>Got it</Button></section></div>}
     {promotion && <div className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Choose promotion piece"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1b2a20] p-5"><h2 className="mb-4 text-lg font-semibold">Promote your pawn</h2><div className="grid grid-cols-4 gap-2">{(["q", "r", "b", "n"] as PieceSymbol[]).map((type) => <button key={type} onClick={() => makeMove(promotion.from, promotion.to, type)} className="grid place-items-center rounded-xl bg-white/5 p-2 hover:bg-white/10"><Image src={pieceImages[`w${type}`]} alt={pieceNames[type]} width={64} height={64} className="h-14 w-14 object-contain" /><span className="text-xs">{pieceNames[type]}</span></button>)}</div><Button variant="ghost" onClick={() => setPromotion(null)} className="mt-3 w-full">Cancel</Button></div></div>}
     {status.outcome !== "playing" && <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1b2a20] p-6 text-center"><Snowflake className="mx-auto mb-3 text-amber-200" size={30} /><h2 className="text-xl font-bold">{status.message}</h2><p className="mt-2 text-sm text-white/50">Ready for another cozy match?</p><Button onClick={reset} className="mt-5 w-full"><Sparkles size={16} />Play again</Button></div></div>}
   </main>;
